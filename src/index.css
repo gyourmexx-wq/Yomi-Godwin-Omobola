@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@layer base {
+  @media print {
+    aside, button, nav, .no-print {
+      display: none !important;
+    }
+    main {
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .prose {
+      max-width: none !important;
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "entities": {
+    "Calculation": {
+      "title": "Calculation",
+      "description": "A record of a mathematical calculation or problem solved.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who performed the calculation." },
+        "type": { "type": "string", "enum": ["basic", "scientific", "algebra", "geometry", "graph", "unit", "advanced"], "description": "The category of the calculation." },
+        "input": { "type": "string", "description": "The input expression or problem description." },
+        "output": { "type": "string", "description": "The result or solution." },
+        "steps": { "type": "string", "description": "Optional step-by-step explanation in markdown." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the calculation was performed." }
+      },
+      "required": ["userId", "type", "input", "output", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "theme": { "type": "string", "enum": ["light", "dark"], "description": "Preferred theme." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "users": { "schema": "User", "description": "Collection of user profiles." },
+    "history": { "schema": "Calculation", "description": "Collection of calculation history records." }
+  }
+}
