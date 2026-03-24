@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Send, Loader2, Printer } from 'lucide-react';
 import { getStepByStepSolution } from '../services/gemini';
 import ReactMarkdown from 'react-markdown';
-import { db, auth } from '../firebase';
+import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -30,17 +30,26 @@ export default function AlgebraSolver({ isDark }: Props) {
     
     try {
       const result = await getStepByStepSolution(problem, 'algebra', operation, operation === 'solve' ? solveFor : undefined);
-      setSolution(result || '');
-      
-      if (auth.currentUser && result && !result.includes("Sorry, I couldn't generate")) {
-        await addDoc(collection(db, 'history'), {
-          userId: auth.currentUser.uid,
-          type: 'algebra',
-          input: `${operation.toUpperCase()}: ${problem}`,
-          output: 'Step-by-step solution generated',
-          steps: result,
-          timestamp: new Date().toISOString()
-        });
+      if (result && !result.includes("Sorry, I couldn't generate")) {
+        setSolution(result);
+        
+        if (auth.currentUser) {
+          const path = 'history';
+          try {
+            await addDoc(collection(db, path), {
+              userId: auth.currentUser.uid,
+              type: 'algebra',
+              input: `${operation.toUpperCase()}: ${problem}`,
+              output: 'Step-by-step solution generated',
+              steps: result,
+              timestamp: new Date().toISOString()
+            });
+          } catch (historyError) {
+            handleFirestoreError(historyError, OperationType.WRITE, path);
+          }
+        }
+      } else {
+        setSolution(result || "Failed to generate a solution. Please check your connection or API key.");
       }
     } catch (error) {
       console.error('Solve error:', error);

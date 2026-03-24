@@ -9,10 +9,13 @@ import {
   User, 
   Bot,
   Minimize2,
-  Maximize2
+  Maximize2,
+  Trash2
 } from 'lucide-react';
-import { mathChat } from '../services/gemini';
+import { mathChatStream } from '../services/gemini';
 import ReactMarkdown from 'react-markdown';
+import { db, auth, handleFirestoreError, OperationType } from '../firebase';
+import { collection, addDoc, query, where, orderBy, onSnapshot, limit, deleteDoc, getDocs } from 'firebase/firestore';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -52,6 +55,41 @@ export default function MathChatbot({ isDark }: Props) {
     scrollToBottom();
   }, [messages]);
 
+  // Load chat history from Firestore
+  useEffect(() => {
+    if (!auth.currentUser) return;
+
+    const q = query(
+      collection(db, 'chats'),
+      where('userId', '==', auth.currentUser.uid),
+      orderBy('timestamp', 'asc'),
+      limit(50)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const loadedMessages: Message[] = snapshot.docs.map(doc => ({
+        role: doc.data().role,
+        content: doc.data().content,
+        timestamp: new Date(doc.data().timestamp)
+      }));
+
+      if (loadedMessages.length > 0) {
+        setMessages([
+          {
+            role: 'model',
+            content: "Welcome back! I've loaded our previous conversation. How can I help you further?",
+            timestamp: new Date()
+          },
+          ...loadedMessages
+        ]);
+      }
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'chats');
+    });
+
+    return unsubscribe;
+  }, [auth.currentUser]);
+
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
 
@@ -66,24 +104,93 @@ export default function MathChatbot({ isDark }: Props) {
     setIsLoading(true);
 
     try {
+      // Save user message to Firestore
+      if (auth.currentUser) {
+        const path = 'chats';
+        try {
+          await addDoc(collection(db, path), {
+            userId: auth.currentUser.uid,
+            role: 'user',
+            content: input,
+            timestamp: new Date().toISOString()
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, path);
+        }
+      }
+
       const history = messages.map(m => ({
         role: m.role,
         parts: [{ text: m.content }]
       }));
 
-      const response = await mathChat(input, history);
-      
+      // Create a placeholder for the bot response
+      const botMessageId = Date.now();
       const botMessage: Message = {
         role: 'model',
-        content: response || "I'm sorry, I couldn't process that. Could you rephrase?",
+        content: '',
         timestamp: new Date()
       };
-
       setMessages(prev => [...prev, botMessage]);
+
+      let fullResponse = "";
+      await mathChatStream(input, history, (chunk) => {
+        fullResponse += chunk;
+        setMessages(prev => {
+          const newMessages = [...prev];
+          const lastMessage = newMessages[newMessages.length - 1];
+          if (lastMessage && lastMessage.role === 'model') {
+            lastMessage.content = fullResponse;
+          }
+          return newMessages;
+        });
+      });
+
+      // Save bot response to Firestore
+      if (auth.currentUser && fullResponse) {
+        const path = 'chats';
+        try {
+          await addDoc(collection(db, path), {
+            userId: auth.currentUser.uid,
+            role: 'model',
+            content: fullResponse,
+            timestamp: new Date().toISOString()
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, path);
+        }
+      }
     } catch (error) {
       console.error('Chat error:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const clearHistory = async () => {
+    if (!auth.currentUser) {
+      setMessages([{
+        role: 'model',
+        content: "Chat history cleared locally.",
+        timestamp: new Date()
+      }]);
+      return;
+    }
+
+    try {
+      const path = 'chats';
+      const q = query(collection(db, path), where('userId', '==', auth.currentUser.uid));
+      const snapshot = await getDocs(q);
+      const deletePromises = snapshot.docs.map(doc => deleteDoc(doc.ref));
+      await Promise.all(deletePromises);
+      
+      setMessages([{
+        role: 'model',
+        content: "I've cleared our chat history. Let's start fresh!",
+        timestamp: new Date()
+      }]);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'chats');
     }
   };
 
@@ -143,6 +250,13 @@ export default function MathChatbot({ isDark }: Props) {
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                <button 
+                  onClick={clearHistory}
+                  title="Clear history"
+                  className="p-2 hover:bg-red-500/10 text-red-500 rounded-lg transition-colors opacity-40 hover:opacity-100"
+                >
+                  <Trash2 size={18} />
+                </button>
                 <button 
                   onClick={() => setIsMinimized(!isMinimized)}
                   className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors opacity-40 hover:opacity-100"
@@ -243,7 +357,7 @@ export default function MathChatbot({ isDark }: Props) {
                     </button>
                   </div>
                   <p className="mt-2 text-[10px] text-center opacity-30 font-bold uppercase tracking-widest">
-                    Powered by Gemini 3.1 Pro
+                    Powered by Gemini 3 Flash
                   </p>
                 </div>
               </>

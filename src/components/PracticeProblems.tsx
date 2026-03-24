@@ -26,7 +26,32 @@ const TOPICS = [
   'Geometry',
   'Statistics',
   'Calculus',
-  'Linear Algebra'
+  'Linear Algebra',
+  'Logic',
+  'Financial Math',
+  'Sets',
+  'Indices',
+  'Logarithms',
+  'Surds',
+  'Numbers & Numerations',
+  'Mensuration',
+  'Statistics & Probability',
+  'Logical Reasoning',
+  'Positive & Negative Integers',
+  'Ratio, Proportion & Rates',
+  'Percentages',
+  'Variations',
+  'Algebraic Processes',
+  'Plane Geometry',
+  'Coordinate Geometry (Lines)',
+  'Coordinate Geometry (Circles)',
+  'Parabola',
+  'Linear Transformation',
+  'Vectors & Transformations',
+  'Combinatorial Probability',
+  'Correlation & Regression',
+  'Differentiation & Applications',
+  'Vectors'
 ];
 
 interface Props {
@@ -43,6 +68,7 @@ export default function PracticeProblems({ isDark }: Props) {
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null);
   const [showSolution, setShowSolution] = useState(false);
   const [score, setScore] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async (topic: string) => {
     setIsGenerating(true);
@@ -50,10 +76,24 @@ export default function PracticeProblems({ isDark }: Props) {
     setFeedback(null);
     setShowSolution(false);
     setUserAnswer('');
+    setError(null);
     
-    const problem = await generatePracticeProblem(topic, difficulty);
-    setCurrentProblem(problem);
-    setIsGenerating(false);
+    try {
+      console.log(`Generating practice problem for topic: ${topic}, difficulty: ${difficulty}`);
+      const problem = await generatePracticeProblem(topic, difficulty);
+      if (problem) {
+        console.log("Problem generated successfully:", problem);
+        setCurrentProblem(problem);
+      } else {
+        console.error("Failed to generate a problem: generatePracticeProblem returned null");
+        setError("Failed to generate a problem. Please check your connection or API key.");
+      }
+    } catch (err) {
+      console.error("Generation error in PracticeProblems component:", err);
+      setError("An unexpected error occurred.");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleCheck = () => {
@@ -140,6 +180,21 @@ export default function PracticeProblems({ isDark }: Props) {
               >
                 <Loader2 className="animate-spin text-indigo-500" size={40} />
                 <p className="text-sm font-medium opacity-60 animate-pulse">Generating your next challenge...</p>
+              </motion.div>
+            ) : error ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="h-64 flex flex-col items-center justify-center gap-4 text-center"
+              >
+                <XCircle className="text-rose-500" size={40} />
+                <p className="text-rose-500 font-medium">{error}</p>
+                <button
+                  onClick={() => handleGenerate(selectedTopic!)}
+                  className="px-6 py-2 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors"
+                >
+                  Try Again
+                </button>
               </motion.div>
             ) : currentProblem ? (
               <motion.div

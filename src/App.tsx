@@ -18,7 +18,7 @@ import {
   LogIn
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { auth, signInWithGoogle, logout, db } from './firebase';
+import { auth, signInWithGoogle, logout, db, handleFirestoreError, OperationType } from './firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { clsx, type ClassValue } from 'clsx';
@@ -35,6 +35,7 @@ import History from './components/History';
 import Tutorials from './components/Tutorials';
 import PracticeProblems from './components/PracticeProblems';
 import MathChatbot from './components/MathChatbot';
+import AuthModal from './components/AuthModal';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -48,6 +49,7 @@ export default function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [isDark, setIsDark] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   useEffect(() => {
     const handleResize = () => {
@@ -66,17 +68,22 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
       if (user) {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (!userDoc.exists()) {
-          await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-            theme: 'light',
-            createdAt: new Date().toISOString()
-          });
-        } else {
-          setIsDark(userDoc.data()?.theme === 'dark');
+        const path = `users/${user.uid}`;
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (!userDoc.exists()) {
+            await setDoc(doc(db, 'users', user.uid), {
+              uid: user.uid,
+              email: user.email,
+              displayName: user.displayName,
+              theme: 'light',
+              createdAt: new Date().toISOString()
+            });
+          } else {
+            setIsDark(userDoc.data()?.theme === 'dark');
+          }
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, path);
         }
       }
     });
@@ -87,7 +94,12 @@ export default function App() {
     const newDark = !isDark;
     setIsDark(newDark);
     if (user) {
-      await setDoc(doc(db, 'users', user.uid), { theme: newDark ? 'dark' : 'light' }, { merge: true });
+      const path = `users/${user.uid}`;
+      try {
+        await setDoc(doc(db, 'users', user.uid), { theme: newDark ? 'dark' : 'light' }, { merge: true });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
     }
   };
 
@@ -195,14 +207,19 @@ export default function App() {
           </div>
         ) : (
           <button
-            onClick={signInWithGoogle}
+            onClick={() => setIsAuthModalOpen(true)}
             className="w-full flex items-center gap-4 p-3 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
           >
             <LogIn size={20} />
-            {(isSidebarOpen || isMobileMenuOpen) && <span className="text-sm font-medium">Sign In</span>}
+            {(isSidebarOpen || isMobileMenuOpen) && <span className="text-sm font-medium">Sign In / Up</span>}
           </button>
         )}
       </div>
+      <AuthModal 
+        isOpen={isAuthModalOpen} 
+        onClose={() => setIsAuthModalOpen(false)} 
+        isDark={isDark} 
+      />
     </>
   );
 

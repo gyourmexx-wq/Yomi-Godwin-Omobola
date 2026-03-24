@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Loader2, Grid, FunctionSquare, BarChart3, Printer } from 'lucide-react';
+import { Sparkles, Loader2, Grid, FunctionSquare, BarChart3, Printer, Brain, DollarSign, Binary, Ruler, Triangle } from 'lucide-react';
 import FormulaSheet from './FormulaSheet';
 import { getStepByStepSolution } from '../services/gemini';
 import ReactMarkdown from 'react-markdown';
@@ -15,7 +15,7 @@ interface Props {
   isDark: boolean;
 }
 
-type AdvancedMode = 'matrix' | 'calculus' | 'statistics';
+type AdvancedMode = 'matrix' | 'calculus' | 'statistics' | 'logic' | 'financial' | 'algebra' | 'geometry' | 'trig';
 
 export default function AdvancedMath({ isDark }: Props) {
   const [subMode, setSubMode] = useState<AdvancedMode>('calculus');
@@ -33,9 +33,14 @@ export default function AdvancedMath({ isDark }: Props) {
   };
 
   const tabs = [
-    { id: 'calculus', label: 'Calculus', icon: FunctionSquare, desc: 'Derivatives, Integrals, Limits, Series' },
-    { id: 'matrix', label: 'Linear Algebra', icon: Grid, desc: 'Matrix operations, Determinants, Eigenvalues' },
-    { id: 'statistics', label: 'Statistics', icon: BarChart3, desc: 'Probability, Distributions, Data Analysis' },
+    { id: 'calculus', label: 'Calculus', icon: FunctionSquare, desc: 'Differentiation, Integration, Limits, Applications' },
+    { id: 'matrix', label: 'Linear Algebra', icon: Grid, desc: 'Matrices, Systems of Equations, Transformations' },
+    { id: 'statistics', label: 'Stats & Prob', icon: BarChart3, desc: 'Permutations, Combinations, Regression, Probability' },
+    { id: 'algebra', label: 'Algebra', icon: Binary, desc: 'Sets, Surds, Indices, Logarithms, Polynomials' },
+    { id: 'geometry', label: 'Geometry & Vectors', icon: Ruler, desc: 'Straight Lines, Circles, Parabolas, Vectors' },
+    { id: 'trig', label: 'Trigonometry', icon: Triangle, desc: 'Ratios, Identities, Law of Sines/Cosines' },
+    { id: 'logic', label: 'Logic', icon: Brain, desc: 'Boolean Algebra, Truth Tables, Predicates' },
+    { id: 'financial', label: 'Financial', icon: DollarSign, desc: 'Binary Options, Interest, Annuities, Risk' },
   ];
 
   return (
@@ -81,9 +86,14 @@ export default function AdvancedMath({ isDark }: Props) {
             value={problem}
             onChange={(e) => setProblem(e.target.value)}
             placeholder={
-              subMode === 'calculus' ? "e.g., Find the derivative of sin(x^2) * e^x" :
-              subMode === 'matrix' ? "e.g., Find the inverse of [[1, 2], [3, 4]]" :
-              "e.g., Calculate the standard deviation of [12, 15, 18, 22, 25]"
+              subMode === 'calculus' ? "e.g., Find the derivative of sin(x^2) * e^x or apply differentiation to find max volume" :
+              subMode === 'matrix' ? "e.g., Solve the system of linear equations: 2x+y=5, x-y=1 or find linear transformation matrix" :
+              subMode === 'statistics' ? "e.g., Find the correlation coefficient or solve a probability problem using combinations" :
+              subMode === 'algebra' ? "e.g., Expand (2x+3)^5 using binomial theorem or simplify surds: √50 + √18" :
+              subMode === 'geometry' ? "e.g., Find the equation of a circle with center (2,3) and radius 5 or analyze a parabola" :
+              subMode === 'trig' ? "e.g., Prove the identity: sin²x + cos²x = 1 or solve ΔABC with SAS" :
+              subMode === 'logic' ? "e.g., Simplify the boolean expression: (A AND B) OR (NOT A AND B)" :
+              "e.g., Calculate the payoff of a binary call option with strike 100 and spot 105"
             }
             className={cn(
               "w-full h-32 p-4 rounded-2xl bg-transparent border-2 focus:outline-none transition-all resize-none text-lg",

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, ChevronUp, BookOpen, Hash, Ruler, Box, Sigma, Variable } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Hash, Ruler, Box, Sigma, Variable, Brain, DollarSign, Grid } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -22,6 +22,29 @@ interface Category {
 }
 
 const FORMULAS: Record<string, Category[]> = {
+  general: [
+    {
+      id: 'arithmetic_gen',
+      title: 'Arithmetic & Numbers',
+      icon: Hash,
+      formulas: [
+        { name: 'Percentage Change', formula: '((New - Old) / Old) * 100', description: 'Increase or decrease' },
+        { name: 'Ratio', formula: 'a : b = a / b', description: 'Comparison of two quantities' },
+        { name: 'Direct Variation', formula: 'y = kx', description: 'Proportional relationship' },
+        { name: 'Inverse Variation', formula: 'y = k/x', description: 'Inversely proportional' },
+      ]
+    },
+    {
+      id: 'mensuration_gen',
+      title: 'Mensuration',
+      icon: Box,
+      formulas: [
+        { name: 'Area of Trapezium', formula: 'A = ½(a+b)h', description: 'a, b are parallel sides' },
+        { name: 'Surface Area of Cylinder', formula: 'A = 2πrh + 2πr²', description: 'Total surface area' },
+        { name: 'Volume of Cone', formula: 'V = ⅓πr²h', description: 'One-third of cylinder volume' },
+      ]
+    }
+  ],
   geometry: [
     {
       id: '2d',
@@ -60,29 +83,74 @@ const FORMULAS: Record<string, Category[]> = {
     },
     {
       id: 'algebra',
-      title: 'Linear Algebra',
+      title: 'Algebra & Functions',
       icon: Variable,
+      formulas: [
+        { name: 'Quadratic Formula', formula: 'x = (-b ± √(b²-4ac)) / 2a', description: 'Roots of ax²+bx+c=0' },
+        { name: 'Logarithm Change of Base', formula: 'log_b(x) = log_k(x) / log_k(b)', description: 'Change base to k' },
+        { name: 'Binomial Theorem', formula: '(a+b)ⁿ = Σ C(n,k) aⁿ⁻ᵏ bᵏ', description: 'Expansion of binomial' },
+        { name: 'Index Law (Mult)', formula: 'aᵐ * aⁿ = aᵐ⁺ⁿ', description: 'Add powers' },
+      ]
+    },
+    {
+      id: 'geometry_adv',
+      title: 'Coordinate Geometry',
+      icon: Ruler,
+      formulas: [
+        { name: 'Distance Formula', formula: 'd = √((x₂-x₁)² + (y₂-y₁)²)', description: 'Distance between points' },
+        { name: 'Circle Equation', formula: '(x-h)² + (y-k)² = r²', description: 'Center (h,k), radius r' },
+        { name: 'Slope (m)', formula: 'm = (y₂-y₁) / (x₂-x₁)', description: 'Gradient of a line' },
+        { name: 'Parabola', formula: 'y = a(x-h)² + k', description: 'Vertex form' },
+      ]
+    },
+    {
+      id: 'linear_algebra',
+      title: 'Linear Algebra',
+      icon: Grid,
       formulas: [
         { name: 'Determinant (2x2)', formula: 'det(A) = ad - bc', description: 'For matrix [[a,b],[c,d]]' },
         { name: 'Matrix Inverse', formula: 'A⁻¹ = 1/det(A) * adj(A)', description: 'Inverse of a matrix' },
-        { name: 'Dot Product', formula: 'a·b = Σ aᵢbᵢ', description: 'Sum of products of components' },
+        { name: 'Linear Transform', formula: 'T(v) = Av', description: 'Matrix transformation' },
       ]
     },
     {
       id: 'stats',
-      title: 'Statistics',
+      title: 'Stats & Probability',
       icon: Hash,
       formulas: [
         { name: 'Mean', formula: 'μ = (Σxᵢ) / n', description: 'Average value' },
         { name: 'Standard Deviation', formula: 'σ = √[Σ(xᵢ-μ)² / n]', description: 'Measure of variation' },
-        { name: 'Variance', formula: 'σ²', description: 'Square of standard deviation' },
+        { name: 'Permutations', formula: 'P(n,r) = n! / (n-r)!', description: 'Order matters' },
+        { name: 'Combinations', formula: 'C(n,r) = n! / (r!(n-r)!)', description: 'Order doesn\'t matter' },
+      ]
+    },
+    {
+      id: 'logic',
+      title: 'Logic',
+      icon: Brain,
+      formulas: [
+        { name: 'Conjunction', formula: 'P ∧ Q', description: 'True if both are true' },
+        { name: 'Disjunction', formula: 'P ∨ Q', description: 'True if at least one is true' },
+        { name: 'Negation', formula: '¬P', description: 'Opposite truth value' },
+        { name: 'De Morgan\'s', formula: '¬(P ∧ Q) ≡ ¬P ∨ ¬Q', description: 'Negation of conjunction' },
+      ]
+    },
+    {
+      id: 'financial',
+      title: 'Financial Math',
+      icon: DollarSign,
+      formulas: [
+        { name: 'Compound Interest', formula: 'A = P(1 + r/n)^(nt)', description: 'Interest on principal and interest' },
+        { name: 'Simple Interest', formula: 'I = Prt', description: 'Interest on principal only' },
+        { name: 'Binary Call Payoff', formula: 'Payoff = Fixed if S > K else 0', description: 'S=Spot, K=Strike' },
+        { name: 'Risk/Reward Ratio', formula: 'RR = (Entry - Stop) / (Target - Entry)', description: 'Trading risk assessment' },
       ]
     }
   ]
 };
 
 interface Props {
-  type: 'geometry' | 'advanced';
+  type: 'geometry' | 'advanced' | 'general';
   isDark: boolean;
 }
 

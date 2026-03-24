@@ -1,20 +1,49 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Mathematique
 
-# Run and deploy your AI Studio app
+A sophisticated mathematical assistant with advanced solvers, graphing, and step-by-step explanations.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/09d7c621-b4ae-4b37-bcdd-461192c0a818
+- **Advanced Algebra Solver:** Step-by-step solutions for complex algebraic problems.
+- **MathBuddy Chatbot:** A real-time, streaming chatbot powered by **Gemini 3 Flash** for instant math help.
+- **Scientific Calculator:** Full-featured calculator for basic and advanced operations.
+- **Interactive Graphing:** Visualize mathematical functions with dynamic graphing tools.
+- **Practice Problems:** Generate custom practice problems with varying difficulty levels.
+- **History Tracking:** Save and review your previous calculations and chat history.
+- **Dark Mode Support:** Elegant dark and light themes for a comfortable user experience.
 
-## Run Locally
+## Tech Stack
 
-**Prerequisites:**  Node.js
+- **Frontend:** React 19, Vite, Tailwind CSS 4.
+- **AI Engine:** Google Gemini 3 Flash (via `@google/genai`).
+- **Backend/Database:** Firebase Authentication & Firestore.
+- **Animations:** Motion (Framer Motion).
+- **Math Logic:** Math.js & D3.js for visualization.
 
+## Deployment on Netlify
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+### Build Settings
+
+- **Build Command:** `npm run build`
+- **Publish Directory:** `dist`
+
+### Environment Variables
+
+Ensure the following environment variables are set in your Netlify dashboard:
+
+- `GEMINI_API_KEY`: Your Google Gemini API Key.
+- `VITE_FIREBASE_API_KEY`: (If using client-side Firebase config directly)
+- `VITE_FIREBASE_AUTH_DOMAIN`: ...
+- `VITE_FIREBASE_PROJECT_ID`: ...
+- `VITE_FIREBASE_STORAGE_BUCKET`: ...
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`: ...
+- `VITE_FIREBASE_APP_ID`: ...
+
+*Note: The app currently uses `firebase-applet-config.json` for Firebase configuration. For production deployment, ensure this file is present or move its contents to environment variables.*
+
+## Local Development
+
+1. Clone the repository.
+2. Install dependencies: `npm install`.
+3. Create a `.env` file based on `.env.example`.
+4. Start the development server: `npm run dev`.

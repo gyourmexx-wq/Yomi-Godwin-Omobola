@@ -1,23 +1,34 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 export const getStepByStepSolution = async (problem: string, type: string, operation?: string, solveFor?: string) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error('GEMINI_API_KEY is missing');
+    return "Sorry, the API key is missing. Please check your configuration.";
+  }
+
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+    const ai = new GoogleGenAI({ apiKey });
     let operationPrompt = operation ? `Perform the ${operation} operation on the following` : `Solve the following`;
     if (solveFor && operation === 'solve') {
       operationPrompt = `Solve the following equation for ${solveFor}`;
     }
     
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-3-flash-preview",
       contents: `${operationPrompt} ${type} problem step-by-step. Provide clear explanations for each step. Use Markdown for formatting.
       
       Problem: ${problem}`,
       config: {
-        systemInstruction: "You are an expert mathematics tutor. Provide clear, elegant, and accurate step-by-step solutions to math problems. Use LaTeX for mathematical notation where appropriate (e.g., $x^2 + y^2 = z^2$)."
+        systemInstruction: "You are an expert mathematics tutor. Provide clear, elegant, and accurate step-by-step solutions to math problems. Use LaTeX for mathematical notation where appropriate (e.g., $x^2 + y^2 = z^2$).",
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
       }
     });
     
+    if (!response.text) {
+      throw new Error('Empty response from Gemini');
+    }
+
     return response.text;
   } catch (error) {
     console.error('Gemini API error:', error);
@@ -26,10 +37,16 @@ export const getStepByStepSolution = async (problem: string, type: string, opera
 };
 
 export const generatePracticeProblem = async (topic: string, difficulty: 'easy' | 'medium' | 'hard' = 'medium') => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error('GEMINI_API_KEY is missing');
+    return null;
+  }
+
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+    const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-3-flash-preview",
       contents: `Generate a ${difficulty} difficulty practice problem for the topic: ${topic}. 
       Return the response in JSON format with the following structure:
       {
@@ -39,32 +56,57 @@ export const generatePracticeProblem = async (topic: string, difficulty: 'easy' 
       }`,
       config: {
         responseMimeType: "application/json",
-        systemInstruction: "You are a math problem generator. Create clear, challenging, and accurate practice problems. Use LaTeX for math notation."
+        systemInstruction: "You are a math problem generator. Create clear, challenging, and accurate practice problems. Use LaTeX for math notation.",
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
       }
     });
     
-    return JSON.parse(response.text);
+    if (!response.text) {
+      console.error('Empty response from Gemini for practice problem');
+      throw new Error('Empty response from Gemini');
+    }
+
+    try {
+      return JSON.parse(response.text);
+    } catch (parseError) {
+      console.error('Failed to parse Gemini response as JSON:', response.text);
+      throw new Error('Invalid JSON response from Gemini');
+    }
   } catch (error) {
     console.error('Practice problem error:', error);
     return null;
   }
 };
 
-export const mathChat = async (message: string, history: { role: 'user' | 'model', parts: { text: string }[] }[]) => {
+export const mathChatStream = async (message: string, history: { role: 'user' | 'model', parts: { text: string }[] }[], onChunk: (chunk: string) => void) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error('GEMINI_API_KEY is missing');
+    onChunk("Sorry, the API key is missing.");
+    return;
+  }
+
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+    const ai = new GoogleGenAI({ apiKey });
     const chat = ai.chats.create({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-3-flash-preview",
+      history: history.slice(0, -1),
       config: {
-        systemInstruction: "You are 'MathBuddy', a friendly and helpful math assistant. Your goal is to help users understand math concepts and solve problems. Always provide simplified, easy-to-understand explanations. Use LaTeX for math notation. If a user asks a non-math question, politely redirect them to math topics."
+        systemInstruction: "You are 'MathBuddy', a friendly and helpful math assistant. Your goal is to help users understand math concepts and solve problems. Always provide simplified, easy-to-understand explanations. Use LaTeX for math notation. If a user asks a non-math question, politely redirect them to math topics.",
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
       }
     });
 
-    // Note: The SDK might handle history differently, but for simplicity with sendMessage:
-    const response = await chat.sendMessage({ message });
-    return response.text;
+    const response = await chat.sendMessageStream({ message });
+    let fullText = "";
+    for await (const chunk of response) {
+      const text = chunk.text || "";
+      fullText += text;
+      onChunk(text);
+    }
+    return fullText;
   } catch (error) {
     console.error('MathChat error:', error);
-    return "I'm having a bit of trouble connecting right now. Can we try that again?";
+    onChunk("I'm having a bit of trouble connecting right now. Can we try that again?");
   }
 };

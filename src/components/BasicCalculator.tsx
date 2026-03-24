@@ -4,7 +4,7 @@ import { Copy, Check } from 'lucide-react';
 import math, { formatResult } from '../lib/math';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { db, auth } from '../firebase';
+import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { collection, addDoc } from 'firebase/firestore';
 
 function cn(...inputs: ClassValue[]) {
@@ -41,8 +41,9 @@ export default function BasicCalculator({ isDark }: Props) {
         
         // Save to history if logged in
         if (auth.currentUser) {
+          const path = 'history';
           try {
-            await addDoc(collection(db, 'history'), {
+            await addDoc(collection(db, path), {
               userId: auth.currentUser.uid,
               type: 'basic',
               input: display,
@@ -50,7 +51,7 @@ export default function BasicCalculator({ isDark }: Props) {
               timestamp: new Date().toISOString()
             });
           } catch (historyError) {
-            console.error('Failed to save history:', historyError);
+            handleFirestoreError(historyError, OperationType.WRITE, path);
           }
         }
         

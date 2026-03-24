@@ -26,10 +26,23 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message in a chat conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "The sender of the message." },
+        "content": { "type": "string", "description": "The message text." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the message was sent." }
+      },
+      "required": ["userId", "role", "content", "timestamp"]
     }
   },
   "firestore": {
     "users": { "schema": "User", "description": "Collection of user profiles." },
-    "history": { "schema": "Calculation", "description": "Collection of calculation history records." }
+    "history": { "schema": "Calculation", "description": "Collection of calculation history records." },
+    "chats": { "schema": "ChatMessage", "description": "Collection of chat history messages." }
   }
 }
