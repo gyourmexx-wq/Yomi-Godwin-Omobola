@@ -29,17 +29,23 @@ A sophisticated mathematical assistant with advanced solvers, graphing, and step
 
 ### Environment Variables
 
-Ensure the following environment variables are set in your Netlify dashboard:
+Ensure the following environment variables are set in your **Netlify dashboard** (Site settings > Build & deploy > Environment variables):
 
 - `GEMINI_API_KEY`: Your Google Gemini API Key.
-- `VITE_FIREBASE_API_KEY`: (If using client-side Firebase config directly)
-- `VITE_FIREBASE_AUTH_DOMAIN`: ...
-- `VITE_FIREBASE_PROJECT_ID`: ...
-- `VITE_FIREBASE_STORAGE_BUCKET`: ...
-- `VITE_FIREBASE_MESSAGING_SENDER_ID`: ...
-- `VITE_FIREBASE_APP_ID`: ...
+- `VITE_FIREBASE_API_KEY`: Your Firebase API Key.
+- `VITE_FIREBASE_AUTH_DOMAIN`: Your Firebase Auth Domain.
+- `VITE_FIREBASE_PROJECT_ID`: Your Firebase Project ID.
+- `VITE_FIREBASE_APP_ID`: Your Firebase App ID.
+- `VITE_FIREBASE_DATABASE_ID`: Your Firestore Database ID (e.g., `ai-studio-...`).
 
-*Note: The app currently uses `firebase-applet-config.json` for Firebase configuration. For production deployment, ensure this file is present or move its contents to environment variables.*
+*Note: The application includes a built-in cleaning function for these variables, so they will work correctly even if they contain accidental quotes or trailing commas from copy-pasting.*
+
+### Netlify Configuration
+
+The project includes a `netlify.toml` file that handles:
+- **Build Command:** `npm run build`
+- **Publish Directory:** `dist`
+- **SPA Redirects:** Ensures all routes are handled by `index.html`.
 
 ## Local Development
 

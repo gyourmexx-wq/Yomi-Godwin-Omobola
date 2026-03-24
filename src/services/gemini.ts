@@ -1,10 +1,14 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
+const getApiKey = () => {
+  return process.env.GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || '';
+};
+
 export const getStepByStepSolution = async (problem: string, type: string, operation?: string, solveFor?: string) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getApiKey();
   if (!apiKey) {
     console.error('GEMINI_API_KEY is missing');
-    return "Sorry, the API key is missing. Please check your configuration.";
+    return "The Gemini API key is missing. If you're deploying on Netlify, ensure you've set the GEMINI_API_KEY environment variable. In AI Studio, check the Secrets panel.";
   }
 
   try {
@@ -37,7 +41,7 @@ export const getStepByStepSolution = async (problem: string, type: string, opera
 };
 
 export const generatePracticeProblem = async (topic: string, difficulty: 'easy' | 'medium' | 'hard' = 'medium') => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getApiKey();
   if (!apiKey) {
     console.error('GEMINI_API_KEY is missing');
     return null;
@@ -79,10 +83,10 @@ export const generatePracticeProblem = async (topic: string, difficulty: 'easy' 
 };
 
 export const mathChatStream = async (message: string, history: { role: 'user' | 'model', parts: { text: string }[] }[], onChunk: (chunk: string) => void) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getApiKey();
   if (!apiKey) {
     console.error('GEMINI_API_KEY is missing');
-    onChunk("Sorry, the API key is missing.");
+    onChunk("The Gemini API key is missing. Please ensure it's configured in your environment variables.");
     return;
   }
 
